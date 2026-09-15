@@ -150,13 +150,15 @@ fun ShitRow(
                             Text("Delete")
                         }
                     }
-                    QrButton(
-                        shit = shit,
-                        addQr = addQr,
-                        removeQr = removeQr,
-                        qrAvailableToPrint = qrAvailableToPrint,
-                        qrAlreadyAdded = qrAlreadyAdded
-                    )
+                    if(shit.isContainer){
+                        QrButton(
+                            shit = shit,
+                            addQr = addQr,
+                            removeQr = removeQr,
+                            qrAvailableToPrint = qrAvailableToPrint,
+                            qrAlreadyAdded = qrAlreadyAdded
+                        )
+                    }
                 }
                 Column(modifier = Modifier.padding(8.dp))
                 {

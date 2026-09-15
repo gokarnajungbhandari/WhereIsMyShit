@@ -159,13 +159,16 @@ fun ShitSearchResultRow(
                     Spacer(modifier = Modifier.height(8.dp))
 
                 }
-                QrButton(
-                    shit = shit,
-                    addQr = addQr,
-                    removeQr = removeQr,
-                    qrAvailableToPrint = qrAvailableToPrint,
-                    qrAlreadyAdded = qrAlreadyAdded
-                )
+                if(shit.isContainer){
+                    QrButton(
+                        shit = shit,
+                        addQr = addQr,
+                        removeQr = removeQr,
+                        qrAvailableToPrint = qrAvailableToPrint,
+                        qrAlreadyAdded = qrAlreadyAdded
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(modifier = Modifier.padding(8.dp))
                 {
