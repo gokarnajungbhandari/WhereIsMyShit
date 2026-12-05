@@ -93,7 +93,13 @@ fun WhereIsMyShitApp(viewModel: ShitViewModel) {
                 addQr = ::addQr,
                 removeQr = ::removeQr,
                 qrAvailableToPrint = ::qrAvailableToPrint,
-                qrAlreadyAdded = ::qrAlreadyAdded)
+                qrAlreadyAdded = ::qrAlreadyAdded,
+                onBackupRestored = {
+
+                    changeStack(emptyList())
+
+                    clearAllQr()
+                })
         }
 
         composable("containers") {

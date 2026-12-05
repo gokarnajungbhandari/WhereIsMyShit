@@ -42,6 +42,7 @@ class ShitRepository( // Layer between DAO(more concerned with database) and vie
     }
 
     suspend fun delete(shit: Shit) {
+        if(shit.isContainer){}
         shitDao.delete(shit)
     }
 
@@ -58,6 +59,14 @@ class ShitRepository( // Layer between DAO(more concerned with database) and vie
 
     suspend fun searchText(searchText: String): List<Shit>{
         return shitDao.searchText(searchText)
+    }
+
+    suspend fun getAllShits(): List<Shit> {
+        return shitDao.getAllShits()
+    }
+
+    suspend fun restoreAllShits(shits: List<Shit>) {
+        shitDao.restoreAllShits(shits)
     }
 }
 /*

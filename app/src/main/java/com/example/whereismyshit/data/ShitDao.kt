@@ -32,6 +32,21 @@ interface ShitDao {
 
     @Query(value= "SELECT Count(*) FROM shit Where shit.parentId = :id AND shit.isContainer = 0")
     fun getNumOfChildShits(id: Int): Flow<Int>
+
+    @Query("SELECT * FROM shit ORDER BY id")
+    suspend fun getAllShits(): List<Shit>
+
+    @Query("DELETE FROM shit")
+    suspend fun deleteAllShits()
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAllShits(shits: List<Shit>)
+
+    @Transaction
+    suspend fun restoreAllShits(shits: List<Shit>) {
+        deleteAllShits()
+        insertAllShits(shits)
+    }
     /*
     A Flow can produce new values over time.
     For example:

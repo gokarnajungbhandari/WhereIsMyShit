@@ -1,10 +1,13 @@
 package com.example.whereismyshit.viewmodel
 
+import android.content.Context
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.whereismyshit.backup.BackupManager
 import com.example.whereismyshit.data.Shit
 import com.example.whereismyshit.data.ShitRepository
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +32,34 @@ class ShitViewModel(
          │
          ▼
     Database*/
+
+    private val backupManager = BackupManager(repository)
+
+    suspend fun createBackupJson(): String {
+        return backupManager.createBackupJson()
+    }
+
+    /*suspend fun downloadBackupJson(context: Context): Uri {
+        return backupManager.downloadBackupJson(context)
+    }*/
+
+    suspend fun downloadBackupZip(context: Context): Uri {
+
+        return backupManager.downloadBackupZip(context)
+    }
+
+    suspend fun restoreBackup(
+        context: Context,
+        uri: Uri
+    ) {
+
+        backupManager.restoreBackup(
+            context,
+            uri
+        )
+
+        searchResults = emptyList()
+    }
 
     val allPrimaryShits: Flow<List<Shit>> =
         repository.allPrimaryShits

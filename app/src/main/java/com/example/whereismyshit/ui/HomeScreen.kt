@@ -43,6 +43,14 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.launch
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.CancellationException
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,19 +61,40 @@ fun HomeScreen(
     addQr: (shit:Shit) -> Unit,
     removeQr: (shit:Shit) -> Unit,
     qrAvailableToPrint: () -> Boolean,
-    qrAlreadyAdded: (id:Int) -> Boolean
+    qrAlreadyAdded: (id:Int) -> Boolean,
+    onBackupRestored: () -> Unit
 ) {
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var expanded by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var selectedBackup by remember {
+        mutableStateOf<Uri?>(null)
+    }
+
+    var isRestoring by remember {
+        mutableStateOf(false)
+    }
+
+    val restoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        selectedBackup = uri
+    }
+
    Column(
     modifier = Modifier
     .fillMaxSize()
     .padding(16.dp)
    ){
-       var expanded by rememberSaveable { mutableStateOf(false) }
        var searchResults : List<Shit> = emptyList()
        var textFieldState: TextFieldState = remember{
            TextFieldState("")
            }
-       val context = LocalContext.current
 
        val options = GmsBarcodeScannerOptions.Builder()
            .setBarcodeFormats(
@@ -92,7 +121,6 @@ fun HomeScreen(
                }
            }
        val scope = rememberCoroutineScope()*/
-       val scope = rememberCoroutineScope()
 
        val scanLauncher =
            rememberLauncherForActivityResult(
@@ -324,6 +352,53 @@ fun HomeScreen(
            modifier = Modifier.height(16.dp)
        )
 
+       Button(
+           onClick = {
+               scope.launch {
+                   try {
+
+                       viewModel.downloadBackupZip(context)
+
+                       Toast.makeText(
+                           context,
+                           "Backup saved to Downloads",
+                           Toast.LENGTH_LONG
+                       ).show()
+
+                   } catch (e: Exception) {
+
+                       Toast.makeText(
+                           context,
+                           "Backup failed: ${e.message}",
+                           Toast.LENGTH_LONG
+                       ).show()
+                   }
+               }
+           }
+       ) {
+           Text("Download Backup")
+       }
+
+       Spacer(
+           modifier = Modifier.height(16.dp)
+       )
+
+       Button(
+           enabled = !isRestoring,
+           onClick = {
+
+               restoreLauncher.launch(
+                   arrayOf("*/*")
+               )
+           }
+       ) {
+           Text("Restore Backup")
+       }
+
+       Spacer(
+           modifier = Modifier.height(16.dp)
+       )
+
        Box(
            modifier = Modifier.fillMaxHeight(),
            contentAlignment = Alignment.BottomCenter
@@ -335,4 +410,114 @@ fun HomeScreen(
            }
        }
    }
+    selectedBackup?.let { uri ->
+
+        AlertDialog(
+
+            onDismissRequest = {
+                if (!isRestoring) {
+                    selectedBackup = null
+                }
+            },
+
+            title = {
+                Text(
+                    if (isRestoring) {
+                        "Restoring Backup"
+                    } else {
+                        "Restore Backup?"
+                    }
+                )
+            },
+
+            text = {
+
+                if (isRestoring) {
+
+                    Column(
+                        horizontalAlignment =
+                            Alignment.CenterHorizontally
+                    ) {
+                        CircularProgressIndicator()
+
+                        Text("Restoring items and pictures...")
+                    }
+
+                } else {
+
+                    Text(
+                        "This will replace all existing items, " +
+                                "containers and associated pictures. " +
+                                "Do you want to continue?"
+                    )
+                }
+            },
+
+            confirmButton = {
+
+                Button(
+                    enabled = !isRestoring,
+
+                    onClick = {
+
+                        isRestoring = true
+
+                        scope.launch {
+
+                            try {
+
+                                viewModel.restoreBackup(
+                                    context,
+                                    uri
+                                )
+
+                                onBackupRestored()
+
+                                expanded = false
+
+                                Toast.makeText(
+                                    context,
+                                    "Backup restored successfully",
+                                    Toast.LENGTH_LONG
+                                ).show()
+
+                            } catch (e: CancellationException) {
+
+                                throw e
+
+                            } catch (e: Exception) {
+
+                                Toast.makeText(
+                                    context,
+                                    "Restore failed: ${e.message}",
+                                    Toast.LENGTH_LONG
+                                ).show()
+
+                            } finally {
+
+                                isRestoring = false
+
+                                selectedBackup = null
+                            }
+                        }
+                    }
+                ) {
+                    Text("Restore")
+                }
+            },
+
+            dismissButton = {
+
+                TextButton(
+                    enabled = !isRestoring,
+
+                    onClick = {
+                        selectedBackup = null
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 }
